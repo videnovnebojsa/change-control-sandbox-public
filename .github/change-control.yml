@@ -1,0 +1,84 @@
+# Reference policy for a consuming repository. It lives at .github/change-control.yml
+# and is always read from the base branch.
+version: 1
+mode: shadow                 # off | shadow | enforce
+sponsor_required: true
+
+identity:
+  agents:
+    - id: claude-code
+      app_slugs: [claude]
+    - id: copilot
+      logins: ["copilot-swe-agent[bot]"]
+
+tiers:
+  critical_paths:            # any match forces tier 3
+    - ".github/**"
+    - "**/CODEOWNERS"
+    - "AGENTS.md"
+    - "CLAUDE.md"
+    - "infra/**"
+    - "**/migrations/**"
+    - "src/auth/**"
+    - "src/billing/**"
+    - "Makefile"
+    - "scripts/ci/**"
+  test_config_paths:         # any match forces at least tier 2
+    - "**/conftest.py"
+    - "**/pytest.ini"
+    - "**/.coveragerc"
+    - "**/jest.config.*"
+    - "**/vitest.config.*"
+  trivial_paths:             # tier 0 only if every file matches
+    - "docs/**"
+    - "**/*.md"
+  generated_paths:           # left out of size counts
+    - "**/package-lock.json"
+    - "**/*.lock"
+  test_paths:
+    - "**/*.test.*"
+    - "**/*.spec.*"
+    - "tests/**"
+  ci_paths:                  # weakening CI in these is a tamper finding
+    - "ci/**"
+  locked_test_paths:
+    - "tests/acceptance/**"
+  neutral_diff: true
+  limits:
+    tier1_max_lines: 150
+    tier2_max_lines: 600
+    max_files: 40
+    hard_max_lines: 5000
+
+evidence:
+  tier1: { diff_coverage_min: 90, mutation_score_min: 70 }
+
+sources:
+  unit-tests:
+    type: check
+    check: "test"
+    app: github-actions
+  ci:
+    type: workflow
+    workflow: ci.yml
+  smoke-status:
+    type: status
+    context: "smoke/status"
+    creator: "github-actions[bot]"
+
+gates:
+  tier0: [[]]
+  tier1: [[evidence], [unit-tests, ci, smoke-status], [approval]]
+  tier2: [[unit-tests, ci, smoke-status], [approval]]
+  tier3: [[owner-approval]]
+  undeclared: [[approval]]
+  tier3_sponsor_may_approve: false
+
+owners:
+  "src/auth/**": [videnovnebojsa]
+  "src/**": [videnovnebojsa]
+  "tests/**": [videnovnebojsa]
+
+freeze:
+  windows:
+    - { start: "Fri 16:00", end: "Mon 08:00", tz: "UTC" }
