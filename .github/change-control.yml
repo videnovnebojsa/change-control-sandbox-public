@@ -1,7 +1,7 @@
 # Reference policy for a consuming repository. It lives at .github/change-control.yml
 # and is always read from the base branch.
 version: 1
-mode: shadow                 # off | shadow | enforce
+mode: enforce              # off | shadow | enforce
 sponsor_required: true
 
 identity:
